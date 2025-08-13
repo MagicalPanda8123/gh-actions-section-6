@@ -1,0 +1,50 @@
+name: Deployment
+on:
+  push:
+    branches:
+      - main
+      - dev
+
+env:
+  MONGODB_DB_NAME: gha-demo
+
+jobs:
+  test:
+    environment: testing
+    runs-on: ubuntu-latest
+
+    env:
+      MONGODB_CLUSTER_ADDRESS: testing-type-shit.5mcnygz.mongodb.net
+      MONGODB_USERNAME: MagicalPanda8123
+      MONGODB_PASSWORD: deadasssecret123
+      PORT: 8080
+
+    steps:
+      - name: Get Code
+        uses: actions/checkout@v3
+
+      - name: Cache dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.npm
+          key: npm-deps-${{ hashFiles('**/package-lock.json') }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run server
+        run: npm start & npx wait-on http://127.0.0.1:$PORT
+
+      - name: Run tests
+        run: npm test
+
+      - name: Output information
+        run: echo "MONGO DB Username ${{ env.MONGODB_USERNAME }}"
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Output information
+        run: |
+          echo "try printing workflow-scoped env var $MONGODB_DB_NAME"
+          echo "try printing non-existent env var - db username ${{ env.MONGODB_USERNAME }}"
